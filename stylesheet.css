@@ -1,8 +1,28 @@
-.ag-status { max-width: 32em; }
-.ag-group { font-weight: bold; max-width: 32em; padding-top: 8px; }
-.ag-quota { spacing: 6px; min-width: 24em; padding: 4px 0 10px; }
-.ag-quota-title { spacing: 18px; }
-.ag-reset, .ag-updated { font-size: 0.9em; max-width: 36em; }
-.ag-track { height: 6px; border-radius: 3px; background-color: rgba(128, 128, 128, 0.3); }
+.ag-panel { spacing: 6px; }
+.ag-menu {
+    background-color: #353539;
+    color: #f5f5f6;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 10px 0;
+    min-width: 25em;
+}
+.ag-menu .popup-menu-item { padding: 8px 18px; }
+.ag-menu .popup-menu-item:focus, .ag-menu .popup-menu-item:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+.ag-menu .popup-separator-menu-item { padding: 6px 18px; }
+.ag-menu .popup-separator-menu-item-separator { background-color: rgba(255, 255, 255, 0.12); }
+.ag-header { spacing: 12px; padding: 2px 0 8px; }
+.ag-header-details { spacing: 4px; }
+.ag-status, .ag-source, .ag-group, .ag-window { max-width: 27em; }
+.ag-source, .ag-reset, .ag-updated { color: #bdbdc4; font-size: 0.9em; }
+.ag-group { color: #bdbdc4; font-size: 0.9em; font-weight: bold; padding-top: 4px; }
+.ag-quota { spacing: 7px; min-width: 24em; padding-bottom: 6px; }
+.ag-quota-title { spacing: 4px; }
+.ag-percent { font-size: 1.05em; }
+.ag-reset { max-width: 30em; }
+.ag-updated { padding-left: 18px; }
+.ag-track { height: 6px; border-radius: 3px; background-color: #56565c; }
 .ag-fill { height: 6px; border-radius: 3px; background-color: #2ec27e; }
 .ag-low { background-color: #e5a50a; }

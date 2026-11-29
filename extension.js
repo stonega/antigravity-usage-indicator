@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
@@ -9,7 +10,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {QuotaClient} from './quotaClient.js';
-import {bucketLabel, groupBuckets, panelLabel, percentLabel, resetDetails, sourceLabel, windowLabel} from './usageView.js';
+import {bucketLabel, groupBuckets, panelLabel, percentLabel, resetDetails, sourceLabel, updatedLabel, windowLabel} from './usageView.js';
 
 const UsageIndicator = GObject.registerClass(
 class UsageIndicator extends PanelMenu.Button {
@@ -24,21 +25,37 @@ class UsageIndicator extends PanelMenu.Button {
         this._disposed = false;
         this._generation = 0;
         this._timer = 0;
-        this._label = new St.Label({text: 'AG …', y_align: Clutter.ActorAlign.CENTER});
-        this.add_child(this._label);
-        this._status = new PopupMenu.PopupMenuItem('Reading local Antigravity quota…', {reactive: false});
-        this.menu.addMenuItem(this._status);
+        const logo = new Gio.FileIcon({file: Gio.File.new_for_path(
+            GLib.build_filenamev([extension.path, 'icons', 'antigravity-symbolic.svg']))});
+        const panel = new St.BoxLayout({style_class: 'ag-panel'});
+        panel.add_child(new St.Icon({gicon: logo, style_class: 'system-status-icon'}));
+        this._label = new St.Label({text: '…', y_align: Clutter.ActorAlign.CENTER});
+        panel.add_child(this._label);
+        this.add_child(panel);
+        this.menu.box.add_style_class_name('ag-menu');
+        const header = new PopupMenu.PopupBaseMenuItem({reactive: false});
+        const branding = new St.BoxLayout({style_class: 'ag-header', x_expand: true});
+        branding.add_child(new St.Icon({gicon: logo, icon_size: 28, y_align: Clutter.ActorAlign.START}));
+        const details = new St.BoxLayout({vertical: true, x_expand: true, style_class: 'ag-header-details'});
+        this._status = new St.Label({text: 'Reading local Antigravity quota…', style_class: 'ag-status'});
+        this._source = new St.Label({style_class: 'ag-source'});
+        for (const label of [this._status, this._source]) {
+            label.clutter_text.line_wrap = true;
+            label.clutter_text.ellipsize = 0;
+            details.add_child(label);
+        }
+        branding.add_child(details);
+        header.add_child(branding);
+        this.menu.addMenuItem(header);
         this._usageSection = new PopupMenu.PopupMenuSection();
         this.menu.addMenuItem(this._usageSection);
-        this._updated = new PopupMenu.PopupMenuItem('', {reactive: false});
-        this._updated.label.add_style_class_name('ag-updated');
-        this._updated.label.clutter_text.line_wrap = true;
-        this._updated.label.clutter_text.ellipsize = 0;
-        this.menu.addMenuItem(this._updated);
         this._selector = new PopupMenu.PopupSubMenuMenuItem('Panel quota');
         this.menu.addMenuItem(this._selector);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._refreshItem = this.menu.addAction('Refresh now', () => void this.refresh());
+        this._updated = new St.Label({style_class: 'ag-updated', x_expand: true,
+            x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.CENTER});
+        this._refreshItem.add_child(this._updated);
         this.menu.addAction('Settings', () => extension.openPreferences());
         this._settingsChanged = this._settings.connect('changed', (_settings, key) => {
             if (key === 'server-pid') {
@@ -103,17 +120,16 @@ class UsageIndicator extends PanelMenu.Button {
         const panelWindow = this._settings.get_string('panel-window');
         const stale = Boolean(this._error && snapshot);
         this._label.text = snapshot ? `${panelLabel(snapshot.buckets, selectedId, panelWindow, mode)}${stale ? ' ⚠' : ''}` :
-            this._busy ? 'AG …' : 'AG —';
+            this._busy ? '…' : '—';
         this.accessible_name = snapshot ? `Antigravity quota: ${this._label.text}${stale ? ' (stale)' : ''}` : 'Antigravity quota unavailable';
-        this._status.label.text = this._error ? `${stale ? 'Stale — ' : ''}${this._error}` : snapshot ?
+        this._status.text = this._error ? `${stale ? 'Stale — ' : ''}${this._error}` : snapshot ?
             snapshot.plan || 'Antigravity subscription quota' :
             'Reading local Antigravity quota…';
         this._updated.visible = Boolean(snapshot);
-        if (snapshot)
-            this._updated.label.text = sourceLabel(snapshot);
-        this._status.label.clutter_text.line_wrap = true;
-        this._status.label.clutter_text.ellipsize = 0;
-        this._status.add_style_class_name('ag-status');
+        this._source.visible = Boolean(snapshot);
+        this._source.text = snapshot ? sourceLabel(snapshot) : '';
+        this._updated.text = snapshot ? updatedLabel(snapshot.fetchedAt) : '';
+        this._updated.accessible_name = snapshot ? `Last updated ${new Date(snapshot.fetchedAt).toLocaleString()}` : '';
         this._refreshItem.setSensitive(!this._busy);
         this._refreshItem.label.text = this._busy ? 'Refreshing…' : 'Refresh now';
         this._usageSection.removeAll();
@@ -132,7 +148,10 @@ class UsageIndicator extends PanelMenu.Button {
         }
         if (selectedId && !snapshot.buckets.some(bucket => bucket.id === selectedId))
             this._selector.menu.addMenuItem(new PopupMenu.PopupMenuItem('Selected quota unavailable — choose another', {reactive: false}));
-        for (const group of groupBuckets(snapshot.buckets)) {
+        const groups = groupBuckets(snapshot.buckets);
+        for (const [index, group] of groups.entries()) {
+            if (index > 0)
+                this._usageSection.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
             const heading = new PopupMenu.PopupMenuItem(group.name, {reactive: false});
             heading.label.add_style_class_name('ag-group');
             heading.label.clutter_text.line_wrap = true;
@@ -141,9 +160,12 @@ class UsageIndicator extends PanelMenu.Button {
             for (const bucket of group.buckets) {
                 const row = new PopupMenu.PopupBaseMenuItem({reactive: false});
                 const content = new St.BoxLayout({vertical: true, x_expand: true, style_class: 'ag-quota'});
-                const title = new St.BoxLayout({x_expand: true, style_class: 'ag-quota-title'});
-                title.add_child(new St.Label({text: windowLabel(bucket), x_expand: true}));
-                title.add_child(new St.Label({text: percentLabel(bucket.remaining, mode)}));
+                const title = new St.BoxLayout({vertical: true, x_expand: true, style_class: 'ag-quota-title'});
+                const window = new St.Label({text: windowLabel(bucket), style_class: 'ag-window'});
+                window.clutter_text.line_wrap = true;
+                window.clutter_text.ellipsize = 0;
+                title.add_child(window);
+                title.add_child(new St.Label({text: percentLabel(bucket.remaining, mode), style_class: 'ag-percent'}));
                 content.add_child(title);
                 const track = new St.Bin({x_expand: true, style_class: 'ag-track'});
                 const fill = new St.Widget({

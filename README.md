@@ -7,11 +7,14 @@ interaction. This is an independent, unofficial project, not a Google product.
 
 ## Features
 
-- Top bar names each model group and its **5h** remaining quota by default (for example,
-  `AG Gemini Models · 5h 98.49% left | Claude and GPT models · 5h 100.00% left`).
+- Top bar uses the Antigravity logo followed by each model group and its **5h** remaining
+  quota by default (for example, `Gemini Models · 5h 98.49% left | Claude and GPT models · 5h 100.00% left`).
 - Percentages retain two decimal places; unrelated groups/windows are never reduced to one number.
 - Popup lists every quota group/window actually returned by Antigravity, with progress bars,
   reset countdowns and local reset dates when provided, the capture time, and the CLI/server source.
+- Centered popup uses a rounded dark surface, a logo/plan/source header, stacked quota
+  percentages, slim green bars, and separators between model groups. The last capture time
+  sits beside **Refresh now**, with **Settings** beneath. No account email or credit balance is inferred.
 - Choose a specific model/window in the popup, or display all groups' 5h quotas or all windows.
   Panel choices and remaining/used display mode persist across restarts.
 - Configurable 60–3600 second polling (default: five minutes) and manual refresh.
@@ -286,7 +289,16 @@ headless runner. Before publishing, install on the intended GNOME versions and c
    groups/windows and choose a single bucket when space is limited.
 3. Close Antigravity, refresh, verify stale/error states, reopen it, and verify recovery.
 4. Disable/re-enable the extension while refreshing; check there are no orphan readers,
-   timers, or Shell errors. Check light/dark themes and UI scaling.
+   timers, or Shell errors. Check light/dark themes and UI scaling, including the symbolic
+   logo's contrast, centered popup, wrapped long group/reset labels, and the refresh timestamp.
+   Reinstall and reload the extension after code/style changes before judging the appearance.
+
+### Logo asset
+
+`icons/antigravity-symbolic.svg` is a monochrome adaptation of the Antigravity mark's path
+from Google's [official favicon](https://antigravity.google/favicon.svg), retrieved November 29,
+2026. It is bundled locally (no runtime download) and recolored by GNOME Shell for panel contrast.
+The Antigravity name and mark identify the supported application; this extension remains unofficial.
 
 ## License
 

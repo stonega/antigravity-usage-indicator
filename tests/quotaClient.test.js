@@ -1,6 +1,6 @@
 import GLib from 'gi://GLib';
 import {QuotaClient} from '../quotaClient.js';
-import {panelLabel, sourceLabel} from '../usageView.js';
+import {panelLabel, sourceLabel, updatedLabel} from '../usageView.js';
 
 function assert(condition, message) {
     if (!condition)
@@ -24,7 +24,10 @@ async function run() {
     assert(first === client.fetch(), 'Concurrent requests must coalesce');
     const response = await first;
     assert(response.buckets[0].remaining === 0, 'Zero is valid quota');
-    assert(panelLabel(response.buckets, 'test') === 'AG Premium · Test 0.00% left', 'GJS view module works');
+    assert(panelLabel(response.buckets, 'test') === 'Premium · Test 0.00% left', 'GJS view module works');
+    assert(updatedLabel(response.fetchedAt) === new Date(response.fetchedAt).toLocaleString([], {
+        dateStyle: 'short', timeStyle: 'short',
+    }), 'GJS supports the localized refresh timestamp');
     const cliResponse = await client.fetch(6);
     assert(cliResponse.source === 'cli' && cliResponse.sourcePid === null, 'CLI needs no local server PID');
     assert(sourceLabel(cliResponse).startsWith('CLI (latest session)'), 'CLI source must be identified');

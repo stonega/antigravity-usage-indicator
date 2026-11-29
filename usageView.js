@@ -19,18 +19,18 @@ export function windowLabel(bucket) {
 export function panelLabel(buckets, selectedId = '', window = '5h', mode = 'left') {
     if (selectedId) {
         const selected = buckets.find(bucket => bucket.id === selectedId);
-        return selected ? `AG ${bucketLabel(selected)} ${percentLabel(selected.remaining, mode)}` :
-            'AG Selected quota unavailable';
+        return selected ? `${bucketLabel(selected)} ${percentLabel(selected.remaining, mode)}` :
+            'Selected quota unavailable';
     }
     const groups = groupBuckets(buckets);
     if (!groups.length)
-        return 'AG —';
+        return '—';
     const labels = groups.flatMap(group => {
         const selected = group.buckets.filter(bucket => window === 'all' || bucket.window === window);
         return selected.length ? selected.map(bucket => `${bucketLabel(bucket)} ${percentLabel(bucket.remaining, mode)}`) :
             [`${group.name} · ${window} unavailable`];
     });
-    return `AG ${labels.join(' | ')}`;
+    return labels.join(' | ');
 }
 
 export function percentLabel(remaining, mode = 'left') {
@@ -65,7 +65,10 @@ export function resetDetails(resetAt, now = Date.now()) {
 }
 
 export function sourceLabel(snapshot) {
-    const source = snapshot.source === 'cli' ? 'CLI (latest session)' :
+    return snapshot.source === 'cli' ? 'CLI (latest session)' :
         snapshot.source === 'import' ? 'Imported response (manual capture)' : `PID ${snapshot.sourcePid}`;
-    return `${source} · Updated ${new Date(snapshot.fetchedAt).toLocaleString()}`;
+}
+
+export function updatedLabel(fetchedAt) {
+    return new Date(fetchedAt).toLocaleString([], {dateStyle: 'short', timeStyle: 'short'});
 }

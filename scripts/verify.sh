@@ -16,6 +16,7 @@ bash scripts/package.sh
 python3 - <<'PY'
 from pathlib import Path
 import json
+import xml.etree.ElementTree as ET
 import zipfile
 
 path = Path("dist/antigravity-usage-indicator@stone.dev.shell-extension.zip")
@@ -23,10 +24,13 @@ with zipfile.ZipFile(path) as archive:
     assert archive.testzip() is None
     names = set(archive.namelist())
     required = {"metadata.json", "extension.js", "prefs.js", "quotaClient.js", "usageView.js",
-                "helpers/antigravity_usage.py", "helpers/cli_quota.py", "helpers/quota_summary.py", "schemas/gschemas.compiled", "LICENSE", "README.md"}
+                "stylesheet.css", "icons/antigravity-symbolic.svg", "helpers/antigravity_usage.py", "helpers/cli_quota.py", "helpers/quota_summary.py", "schemas/gschemas.compiled", "LICENSE", "README.md"}
     assert required <= names, required - names
     assert all(not name.startswith((".git/", ".github/", "tests/")) for name in names)
     assert json.loads(archive.read("metadata.json"))["uuid"] == "antigravity-usage-indicator@stone.dev"
+    logo = archive.read("icons/antigravity-symbolic.svg")
+    assert logo == Path("icons/antigravity-symbolic.svg").read_bytes()
+    assert ET.fromstring(logo).tag == "{http://www.w3.org/2000/svg}svg"
 print("Package integrity checks passed")
 PY
 git diff --check

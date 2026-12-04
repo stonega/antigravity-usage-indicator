@@ -167,14 +167,19 @@ class UsageIndicator extends PanelMenu.Button {
                 title.add_child(window);
                 title.add_child(new St.Label({text: percentLabel(bucket.remaining, mode), style_class: 'ag-percent'}));
                 content.add_child(title);
-                const track = new St.Bin({x_expand: true, style_class: 'ag-track'});
+                const track = new St.BoxLayout({x_expand: true, style_class: 'ag-track'});
                 const fill = new St.Widget({
                     x_align: Clutter.ActorAlign.START,
+                    y_align: Clutter.ActorAlign.FILL,
                     style_class: bucket.remaining <= 0.1 ? 'ag-fill ag-low' : 'ag-fill',
                 });
-                track.set_child(fill);
-                const value = mode === 'used' ? 1 - bucket.remaining : bucket.remaining;
-                track.connect('notify::width', () => fill.set_width(track.width * value));
+                const value = Math.max(0, Math.min(1, mode === 'used' ? 1 - bucket.remaining : bucket.remaining));
+                fill.visible = value > 0;
+                const updateFill = () => fill.set_width(track.width * value);
+                track.add_child(fill);
+                track.connect('notify::width', updateFill);
+                if (track.width > 0)
+                    updateFill();
                 content.add_child(track);
                 const reset = new St.Label({text: resetDetails(bucket.resetAt), style_class: 'ag-reset dim-label'});
                 reset.clutter_text.line_wrap = true;

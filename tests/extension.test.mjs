@@ -16,6 +16,9 @@ class Actor {
     emit(signal, ...args) { this.signals.get(signal)?.(this, ...args); }
 }
 
+class BoxLayout extends Actor {}
+class Bin extends Actor {}
+
 class Menu extends Actor {
     constructor() { super(); this.box = this; }
     addMenuItem(item) { this.add_child(item); }
@@ -106,7 +109,7 @@ let indicator;
 const timers = new Set();
 const context = {
     ...usageView,
-    Clutter: {ActorAlign: {CENTER: 1, START: 2, END: 3}},
+    Clutter: {ActorAlign: {FILL: 0, CENTER: 1, START: 2, END: 3}},
     Gio: {File: {new_for_path: path => path}, FileIcon: Actor},
     GLib: {
         build_filenamev: parts => parts.join('/'),
@@ -114,7 +117,7 @@ const context = {
         source_remove: id => timers.delete(id),
     },
     GObject: {registerClass: definition => definition},
-    St: {Label: Actor, BoxLayout: Actor, Bin: Actor, Widget: Actor, Icon: Actor},
+    St: {Label: Actor, BoxLayout, Bin, Widget: Actor, Icon: Actor},
     Extension: class {
         constructor() { this.path = '/example'; this.uuid = 'example'; }
         getSettings() { return settings; }
@@ -189,33 +192,41 @@ assert.equal(rows()[0].children[0].children[0].vertical, true);
 assert.deepEqual(texts(rows()[0].children[0].children[0]), ['Weekly', '12.50% left']);
 assert.equal(indicator._usageSection.children.filter(item => item.children.length === 0).length, 2);
 const track = rows()[0].children[0].children[1];
+assert.ok(track instanceof BoxLayout);
+assert.equal(track instanceof Bin, false);
+assert.equal(track.x_expand, true);
+assert.equal(track.children[0].x_align, context.Clutter.ActorAlign.START);
+assert.equal(track.children[0].y_align, context.Clutter.ActorAlign.FILL);
+assert.equal(track.children[0].visible, true);
 track.width = 200;
 track.emit('notify::width');
 assert.equal(track.children[0].width, 25);
 assert.equal(rows()[4].children[0].children[1].children[0].style_class, 'ag-fill ag-low');
 const emptyTrack = rows()[4].children[0].children[1];
+assert.equal(emptyTrack.children[0].visible, false);
 emptyTrack.width = 200;
 emptyTrack.emit('notify::width');
 assert.equal(emptyTrack.children[0].width, 0);
 
 choose('Beta · Weekly');
 assert.equal(settings.get_string('panel-bucket-id'), 'beta-weekly');
-assert.equal(indicator._label.text, 'Beta · Weekly 62.50% left');
+assert.equal(indicator._label.text, 'Weekly 62.50% left');
 assert.equal(rows().length, 5);
 extension.disable();
 assert.equal(timers.size, 0);
 assert.equal(settings.listeners.size, 0);
 extension.enable();
 await new Promise(resolve => setImmediate(resolve));
-assert.equal(indicator._label.text, 'Beta · Weekly 62.50% left');
+assert.equal(indicator._label.text, 'Weekly 62.50% left');
 
 settings.set_string('display-mode', 'used');
-assert.equal(indicator._label.text, 'Beta · Weekly 37.50% used');
+assert.equal(indicator._label.text, 'Weekly 37.50% used');
 const usedTrack = rows()[0].children[0].children[1];
 usedTrack.width = 200;
 usedTrack.emit('notify::width');
 assert.equal(usedTrack.children[0].width, 175);
 const exhaustedTrack = rows()[4].children[0].children[1];
+assert.equal(exhaustedTrack.children[0].visible, true);
 exhaustedTrack.width = 200;
 exhaustedTrack.emit('notify::width');
 assert.equal(exhaustedTrack.children[0].width, 200);
@@ -260,6 +271,22 @@ assert.equal(texts(indicator._usageSection).filter(text => text === '50.12% used
 settings.set_string('display-mode', 'left');
 assert.ok(indicator._label.text.includes('49.88% left'));
 assert.equal(texts(indicator._usageSection).filter(text => text === '49.88% left').length, 5);
+indicator._client.snapshot = {
+    source: 'cli', sourcePid: null, plan: null, fetchedAt: '2026-12-04T01:46:00Z',
+    buckets: [
+        {id: 'cli:3p-5h', group: 'CLI quota · 3p', name: '3p-5h', window: '5h', remaining: 1, resetAt: null},
+        {id: 'cli:gemini-5h', group: 'CLI quota · gemini', name: 'gemini-5h', window: '5h', remaining: 0.9201, resetAt: null},
+        {id: 'cli:gemini-weekly', group: 'CLI quota · gemini', name: 'gemini-weekly', window: 'weekly', remaining: 0.8762, resetAt: null},
+    ],
+};
+await indicator.refresh();
+assert.equal(indicator._label.text, '3p · 5h 100.00% left | gemini · 5h 92.01% left');
+assert.ok(!indicator._label.text.includes('CLI quota'));
+choose('CLI quota · gemini · 5h');
+assert.equal(indicator._label.text, '5h 92.01% left');
+assert.deepEqual(texts(indicator._usageSection).filter(text => text.startsWith('CLI quota · ')),
+    ['CLI quota · 3p', 'CLI quota · gemini']);
+choose('All model groups · 5h');
 indicator.menu.children.find(item => item.label?.text === 'Settings').emit('activate');
 assert.ok(openedPreferences);
 extension.disable();

@@ -16,10 +16,14 @@ export function windowLabel(bucket) {
     return bucket.window && bucket.window !== 'unknown' ? bucket.window : bucket.name;
 }
 
+function panelGroupLabel(group) {
+    return group.replace(/^CLI quota ·\s*/, '') || group;
+}
+
 export function panelLabel(buckets, selectedId = '', window = '5h', mode = 'left') {
     if (selectedId) {
         const selected = buckets.find(bucket => bucket.id === selectedId);
-        return selected ? `${bucketLabel(selected)} ${percentLabel(selected.remaining, mode)}` :
+        return selected ? `${windowLabel(selected)} ${percentLabel(selected.remaining, mode)}` :
             'Selected quota unavailable';
     }
     const groups = groupBuckets(buckets);
@@ -27,8 +31,9 @@ export function panelLabel(buckets, selectedId = '', window = '5h', mode = 'left
         return '—';
     const labels = groups.flatMap(group => {
         const selected = group.buckets.filter(bucket => window === 'all' || bucket.window === window);
-        return selected.length ? selected.map(bucket => `${bucketLabel(bucket)} ${percentLabel(bucket.remaining, mode)}`) :
-            [`${group.name} · ${window} unavailable`];
+        const prefix = groups.length > 1 ? `${panelGroupLabel(group.name)} · ` : '';
+        return selected.length ? selected.map(bucket => `${prefix}${windowLabel(bucket)} ${percentLabel(bucket.remaining, mode)}`) :
+            [`${prefix}${window} unavailable`];
     });
     return labels.join(' | ');
 }

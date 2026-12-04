@@ -7,8 +7,12 @@ interaction. This is an independent, unofficial project, not a Google product.
 
 ## Features
 
-- Top bar uses the Antigravity logo followed by each model group and its **5h** remaining
-  quota by default (for example, `Gemini Models · 5h 98.49% left | Claude and GPT models · 5h 100.00% left`).
+- Top bar uses the Antigravity logo followed by concise quota details: each model group's
+  **5h** remaining quota by default (stripping redundant `CLI quota · ` prefixes, for example
+  `3p · 5h 100.00% left | gemini · 5h 92.01% left` or
+  `Gemini Models · 5h 98.49% left | Claude and GPT models · 5h 100.00% left`), and just the
+  window and percentage (for example, `5h 92.01% left`) when a single bucket is pinned or only
+  one group is reported.
 - Percentages retain two decimal places; unrelated groups/windows are never reduced to one number.
 - Popup lists every quota group/window actually returned by Antigravity, with progress bars,
   reset countdowns and local reset dates when provided, the capture time, and the CLI/server source.
@@ -61,7 +65,8 @@ The default **All model groups · 5h** shows each group's five-hour quota, not t
 percentage across unrelated limits. A group without a reported five-hour window is labelled
 **5h unavailable**; its reported weekly or legacy quotas remain visible in the popup.
 Choose **All model groups · all windows** to show the complete breakdown in the top bar, or
-choose one model/window to keep the label short. If a saved selection disappears from the
+choose one model/window to hide the group name in the top bar and show just the window and
+percentage beside the logo (for example, `5h 92.01% left`). If a saved selection disappears from the
 source, the panel says **Selected quota unavailable** rather than substituting another allowance.
 Preferences also offer the all-groups window setting and **Show all groups** to clear a pinned
 selection. These display choices do not change the CLI status line, which still lists every

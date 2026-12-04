@@ -24,7 +24,7 @@ async function run() {
     assert(first === client.fetch(), 'Concurrent requests must coalesce');
     const response = await first;
     assert(response.buckets[0].remaining === 0, 'Zero is valid quota');
-    assert(panelLabel(response.buckets, 'test') === 'Premium · Test 0.00% left', 'GJS view module works');
+    assert(panelLabel(response.buckets, 'test') === 'Test 0.00% left', 'GJS view module works');
     assert(updatedLabel(response.fetchedAt) === new Date(response.fetchedAt).toLocaleString([], {
         dateStyle: 'short', timeStyle: 'short',
     }), 'GJS supports the localized refresh timestamp');

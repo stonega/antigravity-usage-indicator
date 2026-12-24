@@ -9,7 +9,7 @@ interaction. This is an independent, unofficial project, not a Google product.
 
 - Top bar uses the Antigravity logo followed by concise quota details: each model group's
   **5h** remaining quota by default (stripping redundant `CLI quota · ` prefixes, for example
-  `3p · 5h 100.00% left | gemini · 5h 92.01% left` or
+  `Claude/GPT · 5h 100.00% left | Gemini · 5h 92.01% left` or
   `Gemini Models · 5h 98.49% left | Claude and GPT models · 5h 100.00% left`), and just the
   window and percentage (for example, `5h 92.01% left`) when a single bucket is pinned or only
   one group is reported.

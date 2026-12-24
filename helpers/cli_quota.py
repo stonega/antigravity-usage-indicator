@@ -15,6 +15,7 @@ from quota_summary import fraction, normalize_summary, reset_time, sanitized_sum
 
 MAX_BYTES = 2 * 1024 * 1024
 MAX_AGE_SECONDS = 600
+GROUP_LABELS = {"gemini": "Gemini", "3p": "Claude/GPT"}
 MESSAGES = {
     "cli-stale": "CLI quota is stale. Run a prompt in the connected Antigravity CLI, then refresh.",
     "cli-cache": "CLI quota is unreadable. Reconnect the CLI status-line bridge in Settings, then run a prompt.",
@@ -47,7 +48,8 @@ def normalize(payload):
                 continue
             group, separator, suffix = name.rpartition("-")
             window = suffix if separator and suffix in {"weekly", "5h"} else "unknown"
-            buckets.append({"id": f"cli:{name}", "group": f"CLI quota · {group if window != 'unknown' else name}",
+            group_label = GROUP_LABELS.get(group, group) if window != "unknown" else name
+            buckets.append({"id": f"cli:{name}", "group": f"CLI quota · {group_label}",
                             "name": name, "window": window, "remaining": remaining,
                             "resetAt": reset_time(status.get("reset_time"))})
         return buckets
@@ -110,7 +112,7 @@ def statusline(buckets):
         groups.setdefault((group, window == "unknown"), []).append(f"{window_label} {percent}%")
     parts = []
     for (group, unknown_window), values in groups.items():
-        label = group if unknown_window else {"gemini": "Gemini", "3p": "Claude/GPT"}.get(group, group)
+        label = group if unknown_window else GROUP_LABELS.get(group, group)
         parts.append(f"{label}: {', '.join(values)}")
     return "AG " + " | ".join(parts) + " left"
 

@@ -16,33 +16,44 @@ export function windowLabel(bucket) {
     return bucket.window && bucket.window !== 'unknown' ? bucket.window : bucket.name;
 }
 
-function panelGroupLabel(group) {
-    return group.replace(/^CLI quota ·\s*/, '') || group;
+const GROUP_LABELS = {
+    '3p': 'Claude/GPT',
+    gemini: 'Gemini',
+};
+
+export function displayGroupLabel(group) {
+    const stripped = String(group ?? '').replace(/^CLI quota ·\s*/, '').trim() || String(group ?? '');
+    return GROUP_LABELS[stripped.toLowerCase()] ?? stripped;
+}
+
+export function selectPanelBucket(buckets, selectedId = '', window = '5h') {
+    if (!buckets.length)
+        return null;
+    if (selectedId) {
+        const selected = buckets.find(bucket => bucket.id === selectedId);
+        if (selected)
+            return selected;
+    }
+    const candidates = window === 'all'
+        ? buckets
+        : buckets.filter(bucket => bucket.window === window);
+    const pool = candidates.length ? candidates : buckets;
+    return pool.reduce((lowest, bucket) =>
+        bucket.remaining < lowest.remaining ? bucket : lowest, pool[0]);
 }
 
 export function panelLabel(buckets, selectedId = '', window = '5h', mode = 'left') {
-    if (selectedId) {
-        const selected = buckets.find(bucket => bucket.id === selectedId);
-        return selected ? `${windowLabel(selected)} ${percentLabel(selected.remaining, mode)}` :
-            'Selected quota unavailable';
-    }
-    const groups = groupBuckets(buckets);
-    if (!groups.length)
-        return '—';
-    const labels = groups.flatMap(group => {
-        const selected = group.buckets.filter(bucket => window === 'all' || bucket.window === window);
-        const prefix = groups.length > 1 ? `${panelGroupLabel(group.name)} · ` : '';
-        return selected.length ? selected.map(bucket => `${prefix}${windowLabel(bucket)} ${percentLabel(bucket.remaining, mode)}`) :
-            [`${prefix}${window} unavailable`];
-    });
-    return labels.join(' | ');
+    const bucket = selectPanelBucket(buckets, selectedId, window);
+    if (!bucket)
+        return '--';
+    return percentLabel(bucket.remaining, mode);
 }
 
 export function percentLabel(remaining, mode = 'left') {
-    const value = mode === 'used' ? 1 - remaining : remaining;
-    const percent = (value * 100).toFixed(2);
-    const formatted = value > 0 && percent === '0.00' ? '<0.01' : value < 1 && percent === '100.00' ? '>99.99' : percent;
-    return `${formatted}% ${mode === 'used' ? 'used' : 'left'}`;
+    const clamped = Math.max(0, Math.min(1, Number(remaining) || 0));
+    const value = mode === 'used' ? 1 - clamped : clamped;
+    const rounded = Math.round(value * 100);
+    return `${rounded}% ${mode === 'used' ? 'used' : 'left'}`;
 }
 
 export function resetLabel(resetAt, now = Date.now()) {
@@ -60,13 +71,22 @@ export function resetLabel(resetAt, now = Date.now()) {
 }
 
 export function bucketLabel(bucket) {
-    return `${bucket.group} · ${windowLabel(bucket)}`;
+    const group = displayGroupLabel(bucket.group);
+    const window = windowLabel(bucket);
+    return group && group !== window ? `${group} · ${window}` : window;
 }
 
 export function resetDetails(resetAt, now = Date.now()) {
     const relative = resetLabel(resetAt, now);
-    return resetAt && Number.isFinite(Date.parse(resetAt)) ?
-        `${relative} · ${new Date(resetAt).toLocaleString()}` : relative;
+    if (!resetAt || !Number.isFinite(Date.parse(resetAt)))
+        return relative;
+    const formatted = new Date(resetAt).toLocaleString([], {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+    return `${relative} · ${formatted}`;
 }
 
 export function sourceLabel(snapshot) {

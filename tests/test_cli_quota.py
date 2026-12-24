@@ -97,7 +97,11 @@ class CliQuotaTests(unittest.TestCase):
         self.assertEqual([bucket["window"] for bucket in buckets], ["weekly", "5h", "weekly", "5h", "weekly"])
         self.assertEqual(buckets[0]["resetAt"], "2026-11-28T10:52:58+00:00")
         self.assertIsNone(buckets[2]["resetAt"])
+        self.assertEqual(buckets[0]["group"], "CLI quota · Gemini")
         self.assertEqual(buckets[0]["group"], buckets[1]["group"])
+        self.assertEqual(buckets[2]["group"], "CLI quota · Claude/GPT")
+        self.assertEqual(buckets[2]["group"], buckets[3]["group"])
+        self.assertEqual(buckets[4]["group"], "CLI quota · gemini-argon-wtu")
         self.assertNotEqual(buckets[2]["group"], buckets[4]["group"])
         for private in ["private-token", "private@example.com", "remaining_amount", "reset_in_seconds"]:
             self.assertNotIn(private, cli_quota.cache_path().read_text() + json.dumps(result))

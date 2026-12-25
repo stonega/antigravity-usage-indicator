@@ -287,7 +287,8 @@ indicator._client.snapshot = {
 };
 await indicator.refresh();
 assert.equal(indicator._status.text, 'Antigravity');
-assert.equal(indicator._source.text, 'CLI (latest session)');
+assert.equal(indicator._source.text, '');
+assert.equal(indicator._source.visible, false);
 assert.equal(indicator._label.text, '92% left');
 assert.ok(!indicator._label.text.includes('CLI quota'));
 assert.ok(texts(indicator._usageSection).includes('Claude/GPT · 5h'));
@@ -296,6 +297,15 @@ assert.ok(texts(indicator._usageSection).includes('Gemini · 5h'));
 assert.ok(texts(indicator._usageSection).includes('Gemini · Weekly'));
 assert.ok(texts(indicator._selector.menu).includes('Claude/GPT · 5h'));
 assert.ok(!texts(indicator._selector.menu).includes('3p · 5h'));
+
+indicator._client.error = 'CLI quota is stale.';
+await indicator.refresh();
+assert.equal(indicator._source.visible, true);
+assert.equal(indicator._source.text, 'Stale');
+indicator._client.error = null;
+await indicator.refresh();
+assert.equal(indicator._source.visible, false);
+assert.equal(indicator._source.text, '');
 
 choose('Gemini · Weekly');
 assert.equal(indicator._label.text, '88% left');

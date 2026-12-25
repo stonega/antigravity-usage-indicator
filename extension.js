@@ -258,10 +258,12 @@ class UsageIndicator extends PanelMenu.Button {
             : 'Antigravity quota unavailable';
 
         this._status.text = snapshot?.plan || 'Antigravity';
-        this._source.visible = Boolean(snapshot) || this._busy;
-        this._source.text = snapshot
-            ? `${sourceLabel(snapshot)}${stale ? ' · stale' : ''}`
-            : 'Reading local Antigravity quota…';
+        const source = snapshot ? sourceLabel(snapshot) : '';
+        const sourceText = snapshot
+            ? (stale ? (source ? `${source} · stale` : 'Stale') : source)
+            : (this._busy ? 'Reading local Antigravity quota…' : '');
+        this._source.visible = Boolean(sourceText);
+        this._source.text = sourceText;
         this._errorLabel.visible = Boolean(this._error);
         this._errorLabel.text = this._error || '';
 

@@ -90,7 +90,7 @@ export function resetDetails(resetAt, now = Date.now()) {
 }
 
 export function sourceLabel(snapshot) {
-    return snapshot.source === 'cli' ? 'CLI (latest session)' :
+    return snapshot.source === 'cli' ? '' :
         snapshot.source === 'import' ? 'Imported response (manual capture)' : `PID ${snapshot.sourcePid}`;
 }
 

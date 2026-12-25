@@ -89,7 +89,7 @@ assert.equal(metadata.uuid, 'antigravity-usage-indicator@stone.dev');
 assert.equal(metadata['settings-schema'], 'org.gnome.shell.extensions.antigravity-usage-indicator');
 assert.deepEqual(metadata['shell-version'], ['45', '46', '47', '48', '49', '50', '51']);
 
-assert.equal(sourceLabel({source: 'cli'}), 'CLI (latest session)');
+assert.equal(sourceLabel({source: 'cli'}), '');
 assert.equal(sourceLabel({source: 'summary', sourcePid: 123}), 'PID 123');
 assert.equal(sourceLabel({source: 'import'}), 'Imported response (manual capture)');
 assert.equal(updatedLabel('2026-11-23T00:00:00Z'),

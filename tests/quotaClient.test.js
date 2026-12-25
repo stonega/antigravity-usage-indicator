@@ -30,7 +30,7 @@ async function run() {
     }), 'GJS supports the localized refresh timestamp');
     const cliResponse = await client.fetch(6);
     assert(cliResponse.source === 'cli' && cliResponse.sourcePid === null, 'CLI needs no local server PID');
-    assert(sourceLabel(cliResponse).startsWith('CLI (latest session)'), 'CLI source must be identified');
+    assert(sourceLabel(cliResponse) === '', 'CLI source label must be omitted');
     await rejects(client.fetch(1), 'Sign in');
     await rejects(client.fetch(2), 'invalid data');
     await rejects(client.fetch(3), 'reader failed');

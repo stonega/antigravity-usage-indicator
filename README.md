@@ -138,8 +138,8 @@ refreshing the indicator cannot ask the CLI for new data. It does not use a logi
 make remote requests. Each read rejects captures older than ten minutes (or dated in the
 future); at the next indicator refresh, old displayed values are marked **Stale** rather
 than presented as current. The timestamp is the capture time, not the indicator's poll time.
-With several CLI sessions/accounts, the latest capture wins and is labelled **CLI (latest
-session)**. Use a desktop PID to pin a particular desktop account. Current CLI bucket IDs
+With several CLI sessions/accounts, the latest capture wins. Use a desktop PID to pin a
+particular desktop account. Current CLI bucket IDs
 ending in `-weekly` or `-5h` retain that window, and `reset_time` is shown when supplied.
 Legacy per-model percentage payloads have no windows or reset times; those remain unavailable.
 
